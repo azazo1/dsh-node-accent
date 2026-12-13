@@ -1,29 +1,34 @@
-/** 样式标签的唯一写入点: 同一个 id 只对应一个 `<style>`, 重复调用是覆盖. */
-import { STYLE_ATTR } from '../shared.ts'
+import { PLUGIN_ID, STYLE_ATTR, STYLE_ID, type NodeAccentSettings } from '../shared.ts'
+import { CARD_CSS, CARD_STYLE_ID } from './card-css.ts'
+import { buildCss } from './palette.ts'
+import type { SettingsScope } from './scope.ts'
 
-/**
- * 插入或更新一个插件样式标签.
- * @param id - `data-plugin-css` 上的标记值, 也是本插件内唯一的样式身份.
- * @param css - 完整样式表文本.
- */
-export function upsertStyleTag(id: string, css: string): void {
-  if (typeof document === 'undefined') return
-  let tag = document.querySelector<HTMLStyleElement>(`style[${STYLE_ATTR}="${id}"]`)
-  if (tag === null) {
-    tag = document.createElement('style')
-    tag.setAttribute(STYLE_ATTR, id)
-    document.head.appendChild(tag)
-  }
-  tag.textContent = css
+/** 每次挂载持有独立节点, 旧实例的延迟释放不会移除新规则. */
+function sheet(doc: Document, id: string): HTMLStyleElement {
+  doc.querySelector(`style[${STYLE_ATTR}="${id}"]`)?.remove()
+  const tag = doc.createElement('style')
+  tag.setAttribute(STYLE_ATTR, id)
+  tag.setAttribute('data-plugin', PLUGIN_ID)
+  doc.head.appendChild(tag)
+  return tag
 }
 
-/**
- * 只在标签缺失时插入, 用于内容固定的静态样式.
- * @param id - `data-plugin-css` 上的标记值.
- * @param css - 完整样式表文本.
- */
-export function ensureStyleTag(id: string, css: string): void {
-  if (typeof document === 'undefined') return
-  if (document.querySelector(`style[${STYLE_ATTR}="${id}"]`) !== null) return
-  upsertStyleTag(id, css)
+/** 只观察已保存的配置, 草稿与未就绪的快照不参与着色. */
+export function mountAccent(doc: Document, scope: SettingsScope<NodeAccentSettings>): () => void {
+  const card = sheet(doc, CARD_STYLE_ID)
+  card.textContent = CARD_CSS
+  const rules = sheet(doc, STYLE_ID)
+  const sync = (): void => {
+    const { status, value } = scope.getSnapshot()
+    const css = status === 'ready' && !(value?.paintIcon === false && value.paintTitle === false)
+      ? buildCss(value) : ''
+    if (rules.textContent !== css) rules.textContent = css
+  }
+  const unsubscribe = scope.subscribe(sync)
+  sync()
+  return () => {
+    unsubscribe()
+    rules.remove()
+    card.remove()
+  }
 }

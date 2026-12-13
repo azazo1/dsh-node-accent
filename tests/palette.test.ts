@@ -31,7 +31,10 @@ describe('buildCss', () => {
     assert.ok(css.includes(toolRule('skill', DEFAULT_COLORS.skill)))
     assert.ok(css.includes(toolRule('create_goal', DEFAULT_COLORS.goal)))
     assert.ok(css.includes(toolRule('update_goal', DEFAULT_COLORS.goal)))
-    assert.ok(css.includes(toolRule('schedule_update', DEFAULT_COLORS.task)))
+    assert.ok(css.includes(toolRule('schedule_edit', DEFAULT_COLORS.task)))
+    assert.ok(css.includes(toolRule('schedule_view', DEFAULT_COLORS.task)))
+    assert.ok(css.includes(toolRule('apply_patch', DEFAULT_COLORS.file)))
+    assert.ok(css.includes(toolRule('wait_agent', DEFAULT_COLORS.agent)))
     assert.ok(!css.includes('data-tool="report"'))
   })
 
@@ -74,19 +77,20 @@ describe('buildCss', () => {
     assert.ok(css.includes(`[data-chat-flow-kind="compaction"] { ${ACCENT_VAR}: ${DEFAULT_COLORS.compaction}; }`))
     assert.ok(css.includes(`[data-chat-flow-kind="manual-compaction"] { ${ACCENT_VAR}: ${DEFAULT_COLORS.compaction}; }`))
     assert.ok(css.includes(`[data-chat-flow-kind="turn-trigger"] { ${ACCENT_VAR}: ${DEFAULT_COLORS.trigger}; }`))
-    assert.ok(css.includes('[data-compaction-icon] svg'))
+    assert.ok(css.includes('[data-compaction-icon="context"] svg'))
+    assert.ok(css.includes('[data-compaction-seq] > span:nth-child(2)'))
+    assert.ok(!css.includes('[data-compaction-icon] svg'))
     assert.ok(css.includes('[data-turn-trigger] > button > span:nth-child(1) svg'))
+    assert.ok(css.includes('[data-generation-continuation] > span:nth-child(1) svg'))
+    assert.ok(css.includes('[data-generation-continuation] > span:nth-child(2)'))
   })
 
   it('paints the title text node inside the TextShimmer wrapper', () => {
     // 标题是 TextShimmer 内容层的首项, 摘要是兄弟项, 不能给共同外层着色.
     const css = buildCss(DEFAULT_SETTINGS)
-    const deep = 'span:nth-child(2) > span:nth-child(1) > span:nth-child(1)'
-    assert.ok(css.includes(`[data-disclosure-row] > ${deep}`))
-    assert.ok(css.includes(`[data-chat-flow-kind="tool-call"] [data-tool] [data-disclosure-row] > ${deep}`))
-    assert.ok(css.includes(`[data-variant="think"] [data-disclosure-row] > ${deep}`))
-    assert.ok(css.includes(`[data-tool="skill"] > div > span:nth-child(2) > span:nth-child(1) > span:nth-child(1)`))
-    assert.ok(css.includes(`[data-tool="skill"] > div > span:nth-child(3) > span:nth-child(1) > span:nth-child(1)`))
+    const title = '[data-disclosure-header] > [data-disclosure-row] > span:nth-child(2) > span:first-child > span:first-child'
+    assert.ok(css.includes(`[data-chat-flow-kind="tool-call"] [data-tool] ${title}`))
+    assert.ok(css.includes(`[data-variant="think"] ${title}`))
   })
 
   it('leaves the shared title-summary wrappers unpainted', () => {
@@ -96,25 +100,23 @@ describe('buildCss', () => {
     const paintSelectors = paint[1].trim().split(',\n')
     assert.ok(paintSelectors.length > 0)
     assert.ok(!paintSelectors.some(selector => selector.endsWith('[data-disclosure-row] > span:nth-child(2)')))
-    for (const position of [2, 3]) {
-      assert.ok(!paintSelectors.includes(`[data-chat-flow-kind="tool-call"] [data-tool="skill"] > div > span:nth-child(${position})`))
-    }
-    assert.ok(css.includes('[data-tool="skill"] > div > span:nth-child(1) svg:first-child'))
+    assert.ok(!paintSelectors.some(selector => selector.includes('[data-tool="skill"] > div')))
+    assert.ok(css.includes('[data-tool] [data-disclosure-header] > [data-disclosure-row] > :first-child svg'))
   })
 
   it('leaves the state dot out of the icon rule', () => {
     const css = buildCss(DEFAULT_SETTINGS)
-    assert.ok(css.includes('svg:not([data-state])'))
+    assert.ok(css.includes('svg:not(span[data-state] svg, [data-icon^="dsw-icon-chevron-"])'))
     assert.ok(!css.includes('> :first-child svg {'))
   })
 
   it('drops a paint target when its switch is off', () => {
     const noTitle = buildCss({ ...DEFAULT_SETTINGS, paintTitle: false })
     assert.ok(!noTitle.includes('span:nth-child(2)'))
-    assert.ok(noTitle.includes('svg:not([data-state])'))
+    assert.ok(noTitle.includes('svg:not('))
 
     const noIcon = buildCss({ ...DEFAULT_SETTINGS, paintIcon: false })
-    assert.ok(!noIcon.includes('svg:not([data-state])'))
+    assert.ok(!noIcon.includes('svg:not('))
     assert.ok(noIcon.includes('span:nth-child(2)'))
   })
 

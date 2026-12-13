@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -20,7 +21,13 @@ if (!code.includes('__ModuleLoader__.load') || !code.includes(`id: "${pluginId}"
 }
 
 let handoff
+const sheets = new Set()
 const sandbox = {
+  document: {
+    head: { appendChild: node => sheets.add(node) },
+    querySelector: () => null,
+    createElement: () => ({ setAttribute() {}, remove() { sheets.delete(this) } }),
+  },
   window: {
     __ModuleLoader__: {
       load(next) {
@@ -80,15 +87,21 @@ const bindings = []
 const registrations = []
 const injections = []
 const effects = []
+const subscribers = new Set()
+const saved = []
+let value
 const ctx = {
   logger: { info() {}, warn() {}, debug() {} },
   configForms: {
     get(entryId) {
       bindings.push({ namespace: entryId })
       return {
-        getSnapshot: () => ({ status: 'ready', value: undefined, base: undefined, user: undefined, revision: 0, writable: true }),
-        subscribe: () => () => {},
-        mutate: async () => true,
+        getSnapshot: () => ({ status: 'ready', value, base: undefined, user: undefined, revision: 0, writable: true }),
+        subscribe: callback => {
+          subscribers.add(callback)
+          return () => subscribers.delete(callback)
+        },
+        mutate: async ops => { saved.push(...ops); return true },
       }
     },
     whileServed(_entryIds, register) {
@@ -116,7 +129,7 @@ const ctx = {
 }
 
 exports.apply(ctx)
-for (const effect of effects) effect()
+const dispose = effects.map(effect => effect())
 
 if (!injections.includes('plugins.bundle.config')) {
   throw new Error(`apply did not inject the plugin card slot: ${JSON.stringify(injections)}`)
@@ -140,4 +153,21 @@ if (bound === undefined) {
   throw new Error(`apply did not bind the ${pluginId} settings scope`)
 }
 
+const form = card.options.inject()
+const path = ['toolColors', 'tools.build']
+form.setPath(path, '#123456')
+const rules = [...sheets].find(sheet => sheet.textContent.includes('--naccent'))
+assert.ok(rules)
+assert.ok(!rules.textContent.includes('tools.build'))
+form.save()
+assert.deepEqual(Array.from(saved[0].path), path)
+value = { toolColors: { 'tools.build': '#123456' } }
+for (const sync of subscribers) sync()
+assert.ok(rules.textContent.includes('[data-tool="tools.build"] { --naccent: #123456; }'))
+value = { paintIcon: false, paintTitle: false }
+for (const sync of subscribers) sync()
+assert.equal(rules.textContent, '')
+for (const stop of dispose.reverse()) stop?.()
+assert.equal(subscribers.size, 0)
+assert.equal(sheets.size, 0)
 console.log(`dsh-node-accent: client loader registration ok (card key "${card.options.key}")`)

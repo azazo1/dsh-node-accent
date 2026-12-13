@@ -27,6 +27,7 @@ export const TOOL_CATEGORY_TOOLS: Record<ToolFamily, readonly string[]> = {
     'subagent_acp',
     'list_subagent_models',
     'send_message',
+    'wait_agent',
     'interrupt_agent',
     'list_agents',
     'workflow',
@@ -44,16 +45,16 @@ export const TOOL_CATEGORY_TOOLS: Record<ToolFamily, readonly string[]> = {
     'terminal_signal',
     'str_replace_editor',
   ],
-  file: ['read', 'write', 'edit', 'read_image', 'glob', 'grep'],
+  file: ['read', 'write', 'edit', 'apply_patch', 'read_image', 'glob', 'grep'],
   task: [
     'todo_write',
     'job_output',
     'job_list',
     'job_kill',
     'schedule_create',
-    'schedule_update',
+    'schedule_edit',
     'schedule_list',
-    'schedule_delete',
+    'schedule_view',
   ],
   goal: ['create_goal', 'get_goal', 'update_goal', 'exit_plan_mode'],
   ask: ['ask_user_question'],
@@ -61,7 +62,7 @@ export const TOOL_CATEGORY_TOOLS: Record<ToolFamily, readonly string[]> = {
   skill: ['skill'],
 }
 
-/** 工具行的 ToolRow / PresentRow 根节点. */
+/** ToolRow, PresentRow 和 SkillRow 都使用 DisclosureRow. */
 const TOOL_ROW = '[data-chat-flow-kind="tool-call"] [data-tool]'
 
 /** 命令行节点外层. */
@@ -85,44 +86,27 @@ const MANUAL_COMPACTION_ROW = '[data-chat-flow-kind="manual-compaction"]'
 /** 非人工触发的回合通知行外层. */
 const TRIGGER_ROW = '[data-chat-flow-kind="turn-trigger"]'
 
-/** DisclosureRow 行内的图标位: 工具行换上的 StateDot 带 data-state, 必须排除. */
-const DISCLOSURE_ICON = '[data-disclosure-row] > :first-child svg:not([data-state])'
+/** 折叠箭头和状态点属于交互反馈, 只有行首内容图标使用配色. */
+const DISCLOSURE = '[data-disclosure-header] > [data-disclosure-row]'
+const DISCLOSURE_ICON = `${DISCLOSURE} > :first-child svg:not(span[data-state] svg, [data-icon^="dsw-icon-chevron-"])`
 
 /**
  * DisclosureRow 标题的文字节点: TextShimmer 的内容层里第 1 个子元素.
- * 0.2.0-rc.2 的标题与摘要都继承行颜色, 强调色必须只写在标题上.
+ * 第一层是可选择的正文, 第二层是运行时的装饰副本.
  */
-const DISCLOSURE_TITLE_TEXT = '[data-disclosure-row] > span:nth-child(2) > span:nth-child(1) > span:nth-child(1)'
+const DISCLOSURE_TITLE_TEXT = `${DISCLOSURE} > span:nth-child(2) > span:first-child > span:first-child`
 
 /** DisclosureRow 只染标题节点, 不染包含摘要的 TextShimmer 外层. */
 const DISCLOSURE_TITLES: readonly string[] = [DISCLOSURE_TITLE_TEXT]
 
-/** CompactionItem 的图标 (只有内容图标带 data-compaction-icon, 折叠箭头不带). */
-const COMPACTION_ICON = '[data-compaction-icon] svg'
+/** 压缩标记和跳转箭头共用属性, 只染内容图标. */
+const COMPACTION_ICON = '[data-compaction-icon="context"] svg'
 
 /** CompactionItem 的标题. */
-const COMPACTION_TITLE = 'button > span:nth-child(2)'
+const COMPACTION_TITLE = '[data-compaction-seq] > span:nth-child(2)'
 
-/** TurnTriggerNodeView 的图标. */
-const TRIGGER_ICON = '[data-turn-trigger] > button > span:nth-child(1) svg'
-
-/** TurnTriggerNodeView 的标题. */
-const TRIGGER_TITLE = '[data-turn-trigger] > button > span:nth-child(2)'
-
-/**
- * SkillRow 的图标: 行首 span 里第一个 svg 是技能图标, 折叠箭头是它的兄弟节点.
- * `:first-child` 同时覆盖 preparing 阶段那个不带 iconIdle 包裹的裸图标.
- */
-const SKILL_ICON = '> div > span:nth-child(1) svg:first-child'
-
-/**
- * SkillRow 标题是 TextShimmer 内容层的首项, 状态文本存在时外层在第 3 位,
- * 否则在第 2 位. preparing 阶段的纯文字标题也具有相同层级.
- * 只染内容层的标题, 保留兄弟摘要和运行中装饰副本的原生颜色.
- */
-const SKILL_TITLES: readonly string[] = ['> div > span:nth-child(2)', '> div > span:nth-child(3)'].map(
-  wrapper => `${wrapper} > span:nth-child(1) > span:nth-child(1)`,
-)
+/** 精简的续写通知不带展开按钮, 图标和标题直接放在行内. */
+const TRIGGER_HEADERS = ['[data-turn-trigger] > button', '[data-generation-continuation]']
 
 /** 一个节点类别的着色目标: 行根节点加上行内的图标与标题选择器. */
 interface RowPaint {
@@ -152,13 +136,13 @@ export const ROW_PAINTS: readonly RowPaint[] = [
     icons: [COMPACTION_ICON, DISCLOSURE_ICON],
     titles: [COMPACTION_TITLE, ...DISCLOSURE_TITLES],
   },
-  { category: 'trigger', row: TRIGGER_ROW, icons: [TRIGGER_ICON], titles: [TRIGGER_TITLE] },
+  {
+    category: 'trigger',
+    row: TRIGGER_ROW,
+    icons: TRIGGER_HEADERS.map(header => `${header} > span:nth-child(1) svg`),
+    titles: TRIGGER_HEADERS.map(header => `${header} > span:nth-child(2)`),
+  },
 ]
-
-/** 不走 DisclosureRow 的工具行, 需要自己的行内选择器. */
-export const SPECIAL_TOOL_ROWS: Record<string, { icons: readonly string[], titles: readonly string[] }> = {
-  skill: { icons: [SKILL_ICON], titles: SKILL_TITLES },
-}
 
 /** 把工具名转义成 CSS 属性选择器里的字符串字面量. */
 function attributeLiteral(value: string): string {
@@ -227,14 +211,8 @@ function paintRule(paintIcon: boolean, paintTitle: boolean): string {
   const push = (row: string, locals: readonly string[]): void => {
     for (const local of locals) targets.push(`${row} ${local}`)
   }
-  if (paintIcon) {
-    push(TOOL_ROW, [DISCLOSURE_ICON])
-    for (const [tool, shape] of Object.entries(SPECIAL_TOOL_ROWS)) push(toolRowSelector(tool), shape.icons)
-  }
-  if (paintTitle) {
-    push(TOOL_ROW, DISCLOSURE_TITLES)
-    for (const [tool, shape] of Object.entries(SPECIAL_TOOL_ROWS)) push(toolRowSelector(tool), shape.titles)
-  }
+  if (paintIcon) push(TOOL_ROW, [DISCLOSURE_ICON])
+  if (paintTitle) push(TOOL_ROW, DISCLOSURE_TITLES)
   for (const paint of ROW_PAINTS) {
     if (paintIcon) push(paint.row, paint.icons)
     if (paintTitle) push(paint.row, paint.titles)

@@ -10,32 +10,13 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import { PLUGIN_ID, STYLE_ID, type NodeAccentSettings } from '../shared.ts'
-import { CARD_CSS, CARD_STYLE_ID } from './card-css.ts'
+import { PLUGIN_ID, type NodeAccentSettings } from '../shared.ts'
 import { NodeAccentSettingsCard } from './card.tsx'
 import { NS, en, zh } from './locales.ts'
-import { buildCss } from './palette.ts'
-import type { SettingsScope } from './scope.ts'
 import { NodeAccentSettingsForm } from './settings-form.ts'
-import { ensureStyleTag, upsertStyleTag } from './style.ts'
+import { mountAccent } from './style.ts'
 
 export const inject = ['slots', 'locale', 'configForms']
-
-/**
- * 用当前快照重写配色样式表.
- * @param ctx - Web Client 插件上下文, 仅用于日志.
- * @param scope - 已绑定的配置表单.
- */
-function repaint(ctx: ClientContext, scope: SettingsScope<NodeAccentSettings>): void {
-  const settings = scope.getSnapshot().value
-  upsertStyleTag(STYLE_ID, buildCss(settings))
-  ctx.logger.debug(
-    'dsh-node-accent: repainted, tool overrides=%d, icon=%s, title=%s',
-    Object.keys(settings?.toolColors ?? {}).length,
-    String(settings?.paintIcon ?? true),
-    String(settings?.paintTitle ?? true),
-  )
-}
 
 /**
  * 注入配置卡样式, 订阅配色快照, 并挂上插件页的配置卡片.
@@ -43,17 +24,11 @@ function repaint(ctx: ClientContext, scope: SettingsScope<NodeAccentSettings>): 
  */
 export function apply(ctx: ClientContext): void {
   ctx.logger.info('dsh-node-accent: client applying')
-  ensureStyleTag(CARD_STYLE_ID, CARD_CSS)
 
   const scope = ctx.configForms.get<NodeAccentSettings>(PLUGIN_ID)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-node-accent: dictionaries')
 
-  ctx.effect(() => {
-    repaint(ctx, scope)
-    return scope.subscribe(() => {
-      repaint(ctx, scope)
-    })
-  }, 'dsh-node-accent: repaint on settings change')
+  ctx.effect(() => mountAccent(document, scope), 'dsh-node-accent: styles')
 
   const card = new NodeAccentSettingsForm(scope)
   ctx.effect(() => () => { card.dispose() }, 'dsh-node-accent: settings form')

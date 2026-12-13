@@ -49,6 +49,7 @@ export interface NodeAccentCardFace extends SettingsFormActions {
 
 /** 一条草稿. */
 interface Draft {
+  path: FieldPath
   /** 是否清空该路径. */
   clear: boolean
   /** 草稿值. */
@@ -57,7 +58,7 @@ interface Draft {
 
 /** 路径的稳定键. */
 function pathKey(path: FieldPath): string {
-  return path.join('.')
+  return JSON.stringify(path)
 }
 
 /**
@@ -111,9 +112,9 @@ export class NodeAccentSettingsForm {
   }
 
   /** 暂存一条路径, 首次暂存记下当时的修订号作为写入栅栏. */
-  private stage(path: FieldPath, draft: Draft): void {
+  private stage(path: FieldPath, draft: Omit<Draft, 'path'>): void {
     this.baseline ??= this.scope.getSnapshot().revision
-    this.drafts.set(pathKey(path), draft)
+    this.drafts.set(pathKey(path), { path, ...draft })
     this.failed = false
     this.publish()
   }
@@ -146,8 +147,8 @@ export class NodeAccentSettingsForm {
    */
   private plannedOps(): PathOp[] | undefined {
     const ops: PathOp[] = []
-    for (const [key, draft] of this.drafts) {
-      const path = key.split('.')
+    for (const draft of this.drafts.values()) {
+      const { path } = draft
       if (draft.clear) {
         ops.push({ op: 'unset', path })
         continue
@@ -202,10 +203,10 @@ export class NodeAccentSettingsForm {
 
     // 工具级覆盖的键来自有效值与草稿的并集, 新增但尚未保存的工具也要显示出来.
     const tools = new Set<string>(Object.keys(this.viewOf<Record<string, string>>([TOOL_COLORS_FIELD], {}).value))
-    for (const key of this.drafts.keys()) {
-      if (key.startsWith(`${TOOL_COLORS_FIELD}.`)) tools.add(key.slice(TOOL_COLORS_FIELD.length + 1))
+    for (const { path } of this.drafts.values()) {
+      if (path[0] === TOOL_COLORS_FIELD && path[1] !== undefined) tools.add(path[1])
     }
-    const toolColors: Record<string, string> = {}
+    const toolColors: Record<string, string> = Object.create(null)
     for (const tool of tools) {
       const view = this.viewOf<string>([TOOL_COLORS_FIELD, tool], '#64748b')
       if (!view.overridden && this.drafts.get(pathKey([TOOL_COLORS_FIELD, tool]))?.clear === true) continue

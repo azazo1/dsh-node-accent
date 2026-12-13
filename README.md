@@ -38,14 +38,13 @@ dsh plugin --profile web add azazo1/dsh-node-accent
 
 桌面端装进 `desktop` profile. 它由 Electron 应用独占管理, `dsh plugin` 会拒绝 `--profile desktop`, 所以要用应用内的插件管理器: 在插件页的安装入口填上面命令里对应的包名或本地目录. 装上后重启应用, 窗口刷新一次.
 
-引擎版本线要求 `@deepseek-ai/dsh-*` 不低于 `0.2.0-rc.1`, 且仍在 `0.2.x` 上 (peerDependencies 与 devDependencies 都写作 `>=0.2.0-rc.1 <0.3.0`). 更早的引擎线装不上这个版本.
+要求 DSH `^0.3.0-rc.1`. 开发依赖固定为 `0.3.0-rc.1`, 浏览器使用 DSH 提供的 React 19.
 
 web 与 desktop 两个 profile 跑的是同一套 Web 应用, 桌面端只是多起一个 Host 子进程并给 `<html>` 打上平台标记, 所以同一份包在两边通用, 不需要分别构建.
 
 ## 配置
 
-设置 → 插件 → "节点着色". 改动即时生效, 写入 `$DSH_HOME/settings.yaml` 的
-`node-accent` 段.
+打开插件页的 "节点着色" 卡片. 保存后配色立即生效, 配置写入当前 profile 的 `dsh-node-accent` 条目.
 
 | 字段 | 说明 |
 |---|---|
@@ -97,25 +96,16 @@ dsh plugin --profile web remove @max-null/dsh-node-appearance
 `<style data-plugin-css="dsh-node-accent/rules">`, 内容由当前 settings 快照生成.
 选择器全部走官方硬编码的 `data-` 属性:
 
-- `[data-chat-flow-kind="tool-call"] [data-tool]` : ToolRow / PresentRow 根节点,
+- `[data-chat-flow-kind="tool-call"] [data-tool]` : ToolRow / PresentRow / SkillRow 根节点,
   另外每个已知工具名一条精确规则声明颜色, 这样插件工具也能被按工具名覆盖.
 - `[data-variant="think"]` : ReasoningRow 根节点.
 - `[data-chat-flow-kind="command"]` / `"context"` / `"system-prompt"` /
   `"compaction"` / `"manual-compaction"` / `"turn-trigger"` : 节点外层.
-- `[data-disclosure-row] > :first-child` : DisclosureRow 的图标外层.
-- `[data-disclosure-row] > span:nth-child(2) > span:nth-child(1) > span:nth-child(1)` :
-  TextShimmer 内容层的标题节点. 只染这一层, 不染包含标题和摘要的共同外层;
-  `0.2.0-rc.2` 起摘要继承行颜色, 给共同外层着色会连带改变摘要颜色.
-- `[data-compaction-icon] svg` / `[data-turn-trigger] > button > span:nth-child(1|2)` :
-  压缩行和触发通知行是自绘结构, 走它们自己的标记与位置.
-- `[data-tool="skill"] > div > span:nth-child(1) svg:first-child` 与
-  `> div > span:nth-child(2|3) > span:nth-child(1) > span:nth-child(1)` : skill 行
-  不走 DisclosureRow, 图标是行首 span 里第一个 svg (排除折叠箭头). 标题在
-  TextShimmer 内容层的首项, 外层位置随无障碍状态文本在 2 或 3; preparing 阶段
-  的纯文字标题沿用同一层级. 摘要和 shimmer 装饰副本保持原生颜色.
+- `[data-disclosure-header] > [data-disclosure-row]` : 标题栏中的第一个位置是图标, 第二个位置包含标题与摘要. 仅着色 `TextShimmer` 可选择内容层的首项, 不改变摘要或装饰副本.
+- `[data-compaction-icon="context"] svg` / `[data-compaction-seq]` : 压缩行的内容图标和按钮, 跳转箭头保持原色.
+- `[data-turn-trigger] > button` / `[data-generation-continuation]` : 普通触发通知和精简续写通知的图标和标题.
 
-图标用 `svg:not([data-state])` 圈定, 这样工具行在 error / stopped 状态下换上的
-StateDot 不会被染色.
+图标选择器排除 `span[data-state]` 中的 SVG, 避免覆盖原生状态点的颜色.
 
 ## 开发
 
