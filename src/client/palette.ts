@@ -86,9 +86,9 @@ const MANUAL_COMPACTION_ROW = '[data-chat-flow-kind="manual-compaction"]'
 /** 非人工触发的回合通知行外层. */
 const TRIGGER_ROW = '[data-chat-flow-kind="turn-trigger"]'
 
-/** 折叠箭头和状态点属于交互反馈, 只有行首内容图标使用配色. */
+/** 行首图标和展开收起箭头共用节点配色, 状态点保留原色. */
 const DISCLOSURE = '[data-disclosure-header] > [data-disclosure-row]'
-const DISCLOSURE_ICON = `${DISCLOSURE} > :first-child svg:not(span[data-state] svg, [data-icon^="dsw-icon-chevron-"])`
+const DISCLOSURE_ICON = `${DISCLOSURE} > :first-child svg:not(span[data-state] svg)`
 
 /**
  * DisclosureRow 标题的文字节点: TextShimmer 的内容层里第 1 个子元素.

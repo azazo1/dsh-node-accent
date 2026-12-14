@@ -104,10 +104,10 @@ describe('buildCss', () => {
     assert.ok(css.includes('[data-tool] [data-disclosure-header] > [data-disclosure-row] > :first-child svg'))
   })
 
-  it('leaves the state dot out of the icon rule', () => {
+  it('paints disclosure chevrons but leaves the state dot unpainted', () => {
     const css = buildCss(DEFAULT_SETTINGS)
-    assert.ok(css.includes('svg:not(span[data-state] svg, [data-icon^="dsw-icon-chevron-"])'))
-    assert.ok(!css.includes('> :first-child svg {'))
+    assert.ok(css.includes('[data-disclosure-row] > :first-child svg:not(span[data-state] svg)'))
+    assert.ok(!css.includes('dsw-icon-chevron-'))
   })
 
   it('drops a paint target when its switch is off', () => {
