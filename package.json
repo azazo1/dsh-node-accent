@@ -49,22 +49,22 @@
     "check": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:client"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.1",
+    "dsh": "^0.4.0-rc.1",
     "node": "^22.19 || >=24"
   },
   "packageManager": "pnpm@11.24.0",
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.20.0"
+    "@deepseek-ai/schemastery": "~3.21.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-client-locale": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-store": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-renderer": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.3.0-rc.1",
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-client-locale": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.4.0-rc.1",
     "react": "^19.3.1"
   },
   "peerDependenciesMeta": {
@@ -97,14 +97,14 @@
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.1",
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-client-locale": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
     "@types/node": "^22.19.0",
     "@types/react": "~19.3",
     "react": "^19.3.1",
